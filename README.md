@@ -189,7 +189,7 @@ Tous les livrables sont disponibles dans le dossier [`docs/`](docs/) :
 
 | Document | Description |
 |----------|-------------|
-| `healthnorth_documentation.pdf` | MCD, diagramme de classes, script SQL |
+| `healthnorth_documentation.pdf` | MLD, diagramme de classes, script SQL |
 | `healthnorth_maquettes_IHM.pdf` | Maquettes application web |
 | `healthnorth_maquettes_mobile_lourde.pdf` | Maquettes mobile et application lourde |
 | `healthnorth_protocole_tests_api.pdf` | Protocole de tests API Bruno |

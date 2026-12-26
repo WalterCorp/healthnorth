@@ -69,7 +69,7 @@ Aucune commande n'a été exécutée directement sur la base de production : tou
 | 8 | Suppression du fichier stocké avec le document | 02/11/2026 | Évolutive | `3698aaf` |
 | 9 | Documents dans l'admin (superutilisateur, lien sécurisé) | 02/11/2026 | Évolutive | `4ba5388` |
 | 10 | Incident évité : clés R2 dans un fichier « .env. » non ignoré | 02/11/2026 | Sécurité | `eaafba5` |
-| 11 | Corrections diverses (STORAGES/WhiteNoise, .gitignore, README, pied de page, fuseau horaire, messages d'erreur de connexion, modèle de données) | 01–02/11/2026, 26/12/2026 | Corrective | `2b4e279`, `74a5e63`, `47f57ca`, `3a2ac18` (+ `abf4006`, `09b1d3c`, `6cc8dad`) |
+| 11 | Corrections diverses (STORAGES/WhiteNoise, .gitignore, README, pied de page, fuseau horaire, messages d'erreur de connexion, schémas et documents) | 01–02/11/2026, 26/12/2026 | Corrective | `2b4e279`, `74a5e63`, `47f57ca`, `3a2ac18`, `8f102e4`, `f2d3b36` (+ `abf4006`, `09b1d3c`, `6cc8dad`) |
 | 12 | Validation des rendez-vous côté serveur (formulaires web et API, test Bruno) | 02/11/2026 | Corrective | `47ce05a` |
 | 13 | Listes en cascade restaurées après une erreur de validation | 03/11/2026 | Corrective | `9aecb1c` |
 
@@ -811,13 +811,14 @@ Le script de test vérifiait la configuration avant d'agir (base locale, stockag
 - **Test manuel en production :** connexion de `patient1` avec un mauvais mot de passe → alerte rouge « Saisissez un nom d'utilisateur et un mot de passe valides… », identifiant conservé dans le champ.
 - **Commit :** `3a2ac18` `fix: display login error messages`
 
-### 11.7 — Schéma du modèle de données aligné sur les modèles Django
+### 11.7 — Schémas et documents alignés sur le code et l'hébergement actuel
 
 - **Constat :** la relecture du schéma `docs/healthnorth_mcd.svg` a montré des écarts avec le code : la spécialité d'un spécialiste et celle d'un type d'examen étaient dessinées comme obligatoires alors qu'elles sont facultatives (`null=True`), le patient d'un rendez-vous et le compte d'un spécialiste comme facultatifs alors qu'ils sont obligatoires. Des options `Meta` (`verbose_name`, `ordering`) étaient présentées comme des colonnes, et le schéma s'intitulait « MCD » alors qu'il montre des tables et des clés étrangères.
 - **Solution :** titre « MLD — Modèle Logique de Données » ; cardinalités et type de trait (plein : obligatoire, pointillé : facultatif) repris de chaque clé étrangère ; options `Meta` retirées, colonne `last_login` ajoutée ; table de liaison `appointments_specialist_clinics` reliée aux deux tables qu'elle associe ; flèches orientées de la clé étrangère vers la table référencée. Le nom du fichier est conservé, car la documentation y renvoie. Aucun modèle ni aucune migration n'est modifié.
 - **Tests :** colonnes, clés étrangères et caractère facultatif du schéma comparés par script aux métadonnées des modèles Django (`_meta`) : aucun écart sur les 8 tables représentées. Les tables techniques des groupes et permissions de Django ne sont pas représentées.
-- **Reste à faire :** `healthnorth_documentation.pdf` décrit encore l'ancien modèle (partie 2).
-- **Commit :** `docs: fix data model diagram to match Django models`
+- **Diagramme de classes :** mêmes corrections dans `docs/healthnorth_classes.svg` (spécialité facultative : `0..1`), flèche d'héritage orientée vers la classe mère `AbstractUser`, options et méthodes conformes au code.
+- **Documents PDF :** `healthnorth_documentation.pdf` (MLD, cardinalités, Supabase → Neon) et `healthnorth_infrastructure_M4_M5.pdf` (Supabase → Neon, ajout de Cloudflare R2, rôle réel du proxy Cloudflare) régénérés à partir des fichiers Word corrigés ; description mise à jour dans le README.
+- **Commits :** `8f102e4` `docs: fix data model diagram to match Django models`, `f2d3b36` `docs: fix class diagram to match Django models`, puis `docs: update technical documents for MLD and Neon hosting`
 
 ### Compétences mobilisées
 
@@ -1207,3 +1208,5 @@ Ces règles métier n'ont pas été implémentées, pour limiter le périmètre 
 | `47ce05a` | 02/11/2026 | `fix: validate appointment data server-side` | 12 |
 | `8471256` | 02/11/2026 | `fix: read Bruno login password from a local env file` | 3 |
 | `9aecb1c` | 03/11/2026 | `fix: restore cascading selects after validation error` | 13 |
+| `8f102e4` | 26/12/2026 | `docs: fix data model diagram to match Django models` | 11 |
+| `f2d3b36` | 26/12/2026 | `docs: fix class diagram to match Django models` | 11 |
