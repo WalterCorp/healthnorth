@@ -4,7 +4,7 @@
 **Dépôt :** github.com/WalterCorp/healthnorth (public), branche `main`
 **Production :** https://healthnorth.onrender.com
 **Cadre :** BTS SIO option SLAM — épreuve E6 (session 2027, épreuve ponctuelle)
-**Période couverte :** 1er au 3 novembre 2026
+**Période couverte :** 1er au 3 novembre 2026, complément de documentation le 26 décembre 2026
 **Auteur :** Walter Jean Charles
 
 ---
@@ -69,7 +69,7 @@ Aucune commande n'a été exécutée directement sur la base de production : tou
 | 8 | Suppression du fichier stocké avec le document | 02/11/2026 | Évolutive | `3698aaf` |
 | 9 | Documents dans l'admin (superutilisateur, lien sécurisé) | 02/11/2026 | Évolutive | `4ba5388` |
 | 10 | Incident évité : clés R2 dans un fichier « .env. » non ignoré | 02/11/2026 | Sécurité | `eaafba5` |
-| 11 | Corrections diverses (STORAGES/WhiteNoise, .gitignore, README, pied de page, fuseau horaire, messages d'erreur de connexion) | 01–02/11/2026 | Corrective | `2b4e279`, `74a5e63`, `47f57ca`, `3a2ac18` (+ `abf4006`, `09b1d3c`, `6cc8dad`) |
+| 11 | Corrections diverses (STORAGES/WhiteNoise, .gitignore, README, pied de page, fuseau horaire, messages d'erreur de connexion, modèle de données) | 01–02/11/2026, 26/12/2026 | Corrective | `2b4e279`, `74a5e63`, `47f57ca`, `3a2ac18` (+ `abf4006`, `09b1d3c`, `6cc8dad`) |
 | 12 | Validation des rendez-vous côté serveur (formulaires web et API, test Bruno) | 02/11/2026 | Corrective | `47ce05a` |
 | 13 | Listes en cascade restaurées après une erreur de validation | 03/11/2026 | Corrective | `9aecb1c` |
 
@@ -765,7 +765,7 @@ Le script de test vérifiait la configuration avant d'agir (base locale, stockag
 
 ## Fiche 11 — Corrections diverses
 
-**Date :** 1er et 2 novembre 2026 · **Type :** corrective
+**Date :** 1er et 2 novembre 2026, 26 décembre 2026 (11.7) · **Type :** corrective
 
 > **Résumé oral (30 secondes).** En parallèle des interventions principales, plusieurs défauts plus discrets ont été corrigés. L'analyse a montré que la compression des fichiers statiques était silencieusement désactivée depuis Django 5.1, que le `.gitignore` contenait une ligne cassée et que des fichiers déposés par les utilisateurs étaient versionnés ; j'ai signalé de mon côté que l'administration affichait les heures en UTC. La préparation des vérifications reproductibles a aussi révélé qu'un échec de connexion n'affichait aucun message. La documentation et le pied de page ont enfin été mis à jour pour la session 2027. Chaque correction est vérifiée, par exemple par des tests qui échouent sur l'ancien code et passent sur le nouveau.
 
@@ -810,6 +810,14 @@ Le script de test vérifiait la configuration avant d'agir (base locale, stockag
 - **Tests :** 5 tests automatisés (mauvais mot de passe et identifiant inexistant → alerte rouge avec le message de Django ; aucune alerte au premier affichage ; connexion valide toujours redirigée vers l'accueil ; message d'erreur avec le style et l'icône d'erreur). **Les 3 tests d'affichage échouent sur les anciens templates et passent sur les nouveaux.**
 - **Test manuel en production :** connexion de `patient1` avec un mauvais mot de passe → alerte rouge « Saisissez un nom d'utilisateur et un mot de passe valides… », identifiant conservé dans le champ.
 - **Commit :** `3a2ac18` `fix: display login error messages`
+
+### 11.7 — Schéma du modèle de données aligné sur les modèles Django
+
+- **Constat :** la relecture du schéma `docs/healthnorth_mcd.svg` a montré des écarts avec le code : la spécialité d'un spécialiste et celle d'un type d'examen étaient dessinées comme obligatoires alors qu'elles sont facultatives (`null=True`), le patient d'un rendez-vous et le compte d'un spécialiste comme facultatifs alors qu'ils sont obligatoires. Des options `Meta` (`verbose_name`, `ordering`) étaient présentées comme des colonnes, et le schéma s'intitulait « MCD » alors qu'il montre des tables et des clés étrangères.
+- **Solution :** titre « MLD — Modèle Logique de Données » ; cardinalités et type de trait (plein : obligatoire, pointillé : facultatif) repris de chaque clé étrangère ; options `Meta` retirées, colonne `last_login` ajoutée ; table de liaison `appointments_specialist_clinics` reliée aux deux tables qu'elle associe ; flèches orientées de la clé étrangère vers la table référencée. Le nom du fichier est conservé, car la documentation y renvoie. Aucun modèle ni aucune migration n'est modifié.
+- **Tests :** colonnes, clés étrangères et caractère facultatif du schéma comparés par script aux métadonnées des modèles Django (`_meta`) : aucun écart sur les 8 tables représentées. Les tables techniques des groupes et permissions de Django ne sont pas représentées.
+- **Reste à faire :** `healthnorth_documentation.pdf` décrit encore l'ancien modèle (partie 2).
+- **Commit :** `docs: fix data model diagram to match Django models`
 
 ### Compétences mobilisées
 
