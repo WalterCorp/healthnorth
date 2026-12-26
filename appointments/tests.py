@@ -8,6 +8,7 @@ import tempfile
 from datetime import datetime, timedelta, timezone as dt_timezone
 from unittest import mock
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.files.base import ContentFile
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -743,3 +744,26 @@ class AppointmentValidationTests(TestCase):
         code, body = self.api('put', self.api_detail_url, {'status': 'x' * 50})
         self.assertEqual(code, 400)
         self.assertIn('status', body['errors'])
+
+
+class ClinicFixtureTests(TestCase):
+    """Cohérence des cliniques de la fixture (chargée en production) avec le formulaire."""
+
+    fixtures = [settings.BASE_DIR / 'appointments' / 'fixtures' / 'initial_data.json']
+
+    def test_clinic_regions_are_valid_choices(self):
+        """Chaque clinique a une région proposée dans la liste du formulaire."""
+        valid_regions = {value for value, _ in Clinic.REGION_CHOICES}
+        clinics = Clinic.objects.all()
+        self.assertTrue(clinics)
+        for clinic in clinics:
+            with self.subTest(clinic=clinic.name):
+                self.assertIn(clinic.region, valid_regions)
+
+    def test_each_clinic_city_is_reachable_from_the_form(self):
+        """Chaque ville est renvoyée par l'API pour une région proposée dans le formulaire."""
+        self.client.force_login(User.objects.create_user('fixture_user', password='pw-test-31'))
+        cities = set()
+        for region, _ in Clinic.REGION_CHOICES:
+            cities.update(self.client.get(reverse('api_cities', args=[region])).json())
+        self.assertEqual(cities, set(Clinic.objects.values_list('city', flat=True)))
