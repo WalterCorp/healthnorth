@@ -1,6 +1,6 @@
 -- =============================================================
 -- HEALTH NORTH — Script de création de la base de données
--- Généré depuis les modèles Django (accounts + appointments)
+-- Écrit à partir des modèles Django (accounts + appointments)
 -- SGBD : PostgreSQL
 -- =============================================================
 
@@ -147,11 +147,11 @@ CREATE INDEX idx_appointment_patient ON appointments_appointment(patient_id);
 -- =============================================================
 -- TABLE : appointments_document
 -- Document médical déposé par le patient (ordonnance, certificat, etc.)
--- Stocké dans media/documents/ côté serveur
+-- Fichier stocké sur Cloudflare R2 (bucket privé) ; la colonne file contient son chemin
 -- =============================================================
 CREATE TABLE appointments_document (
     id             BIGSERIAL    PRIMARY KEY,
-    file           VARCHAR(255) NOT NULL,
+    file           VARCHAR(100) NOT NULL,
     document_type  VARCHAR(50)  NOT NULL DEFAULT 'autre',
     uploaded_at    TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
     appointment_id BIGINT       NOT NULL REFERENCES appointments_appointment(id) ON DELETE CASCADE,

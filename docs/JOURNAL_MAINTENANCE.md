@@ -69,7 +69,7 @@ Aucune commande n'a été exécutée directement sur la base de production : tou
 | 8 | Suppression du fichier stocké avec le document | 02/11/2026 | Évolutive | `3698aaf` |
 | 9 | Documents dans l'admin (superutilisateur, lien sécurisé) | 02/11/2026 | Évolutive | `4ba5388` |
 | 10 | Incident évité : clés R2 dans un fichier « .env. » non ignoré | 02/11/2026 | Sécurité | `eaafba5` |
-| 11 | Corrections diverses (STORAGES/WhiteNoise, .gitignore, README, pied de page, fuseau horaire, messages d'erreur de connexion, schémas et documents) | 01–02/11/2026, 26/12/2026 | Corrective | `2b4e279`, `74a5e63`, `47f57ca`, `3a2ac18`, `8f102e4`, `f2d3b36` (+ `abf4006`, `09b1d3c`, `6cc8dad`) |
+| 11 | Corrections diverses (STORAGES/WhiteNoise, .gitignore, README, pied de page, fuseau horaire, messages d'erreur de connexion, schémas et documents) | 01–02/11/2026, 26/12/2026 | Corrective | `2b4e279`, `74a5e63`, `47f57ca`, `3a2ac18`, `8f102e4`, `f2d3b36`, `3d1a659` (+ `abf4006`, `09b1d3c`, `6cc8dad`) |
 | 12 | Validation des rendez-vous côté serveur (formulaires web et API, test Bruno) | 02/11/2026 | Corrective | `47ce05a` |
 | 13 | Listes en cascade restaurées après une erreur de validation | 03/11/2026 | Corrective | `9aecb1c` |
 
@@ -818,7 +818,8 @@ Le script de test vérifiait la configuration avant d'agir (base locale, stockag
 - **Tests :** colonnes, clés étrangères et caractère facultatif du schéma comparés par script aux métadonnées des modèles Django (`_meta`) : aucun écart sur les 8 tables représentées. Les tables techniques des groupes et permissions de Django ne sont pas représentées.
 - **Diagramme de classes :** mêmes corrections dans `docs/healthnorth_classes.svg` (spécialité facultative : `0..1`), flèche d'héritage orientée vers la classe mère `AbstractUser`, options et méthodes conformes au code.
 - **Documents PDF :** `healthnorth_documentation.pdf` (MLD, cardinalités, Supabase → Neon) et `healthnorth_infrastructure_M4_M5.pdf` (Supabase → Neon, ajout de Cloudflare R2, rôle réel du proxy Cloudflare) régénérés à partir des fichiers Word corrigés ; description mise à jour dans le README.
-- **Commits :** `8f102e4` `docs: fix data model diagram to match Django models`, `f2d3b36` `docs: fix class diagram to match Django models`, puis `docs: update technical documents for MLD and Neon hosting`
+- **Relecture complète de ces documents :** stockage des fichiers sur R2 (et non plus dans `media/documents/`), variables `R2_*` et `SEED_*`, règles réelles des mots de passe et des droits d'accès aux documents, colonne `file` limitée à 100 caractères dans `healthnorth_schema.sql`, différences entre ce script et les tables créées par les migrations.
+- **Commits :** `8f102e4` `docs: fix data model diagram to match Django models`, `f2d3b36` `docs: fix class diagram to match Django models`, `3d1a659` `docs: update technical documents for MLD and Neon hosting`, puis `docs: align technical documents with current code`
 
 ### Compétences mobilisées
 
@@ -1210,3 +1211,4 @@ Ces règles métier n'ont pas été implémentées, pour limiter le périmètre 
 | `9aecb1c` | 03/11/2026 | `fix: restore cascading selects after validation error` | 13 |
 | `8f102e4` | 26/12/2026 | `docs: fix data model diagram to match Django models` | 11 |
 | `f2d3b36` | 26/12/2026 | `docs: fix class diagram to match Django models` | 11 |
+| `3d1a659` | 26/12/2026 | `docs: update technical documents for MLD and Neon hosting` | 11 |
