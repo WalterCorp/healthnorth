@@ -11,6 +11,8 @@ http:
       value: "{{csrfToken}}"
     - name: Cookie
       value: "{{csrfCookie}}"
+    - name: Referer
+      value: "{{baseUrl}}"
     - name: Content-Type
       value: application/json
   auth: inherit

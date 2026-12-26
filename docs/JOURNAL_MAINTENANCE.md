@@ -69,13 +69,13 @@ Aucune commande n'a été exécutée directement sur la base de production : tou
 | 8 | Suppression du fichier stocké avec le document | 02/11/2026 | Évolutive | `3698aaf` |
 | 9 | Documents dans l'admin (superutilisateur, lien sécurisé) | 02/11/2026 | Évolutive | `4ba5388` |
 | 10 | Incident évité : clés R2 dans un fichier « .env. » non ignoré | 02/11/2026 | Sécurité | `eaafba5` |
-| 11 | Corrections diverses (STORAGES/WhiteNoise, .gitignore, README, pied de page, fuseau horaire, messages d'erreur de connexion, schémas et documents, région d'une clinique) | 01–02/11/2026, 26/12/2026 | Corrective | `2b4e279`, `74a5e63`, `47f57ca`, `3a2ac18`, `8f102e4`, `f2d3b36`, `3d1a659` (+ `abf4006`, `09b1d3c`, `6cc8dad`) |
+| 11 | Corrections diverses (STORAGES/WhiteNoise, .gitignore, README, pied de page, fuseau horaire, messages d'erreur de connexion, schémas et documents, région d'une clinique, cookies sécurisés) | 01–02/11/2026, 26/12/2026 | Corrective | `2b4e279`, `74a5e63`, `47f57ca`, `3a2ac18`, `8f102e4`, `f2d3b36`, `3d1a659`, `15d9501`, `459b1e4` (+ `abf4006`, `09b1d3c`, `6cc8dad`) |
 | 12 | Validation des rendez-vous côté serveur (formulaires web et API, test Bruno) | 02/11/2026 | Corrective | `47ce05a` |
 | 13 | Listes en cascade restaurées après une erreur de validation | 03/11/2026 | Corrective | `9aecb1c` |
 
 ## Tests automatisés
 
-**66 tests automatisés**, tous au vert, dans `appointments/tests.py` et `accounts/tests.py` (avant ces interventions, ces deux fichiers étaient vides).
+**69 tests automatisés**, tous au vert, dans `appointments/tests.py` et `accounts/tests.py` (avant ces interventions, ces deux fichiers étaient vides).
 
 | Classe de tests | Nombre | Fiches |
 |---|---|---|
@@ -88,6 +88,7 @@ Aucune commande n'a été exécutée directement sur la base de production : tou
 | `LoginErrorDisplayTests` (`accounts/tests.py`) — erreurs de connexion | 4 | 11 |
 | `AppointmentValidationTests` — validation des rendez-vous (web et API), restauration de la cascade | 21 | 12, 13 |
 | `ClinicFixtureTests` — régions et villes de la fixture | 2 | 11 |
+| `SecureCookieTests` (`accounts/tests.py`) — cookies sécurisés et connexion | 3 | 11 |
 
 Les tests liés aux documents forcent un stockage sur disque dans un dossier temporaire (supprimé à la fin) : ils ne contactent jamais Cloudflare R2. Commande (en local, avec un rôle PostgreSQL autorisé à créer la base de test) :
 
@@ -766,7 +767,7 @@ Le script de test vérifiait la configuration avant d'agir (base locale, stockag
 
 ## Fiche 11 — Corrections diverses
 
-**Date :** 1er et 2 novembre 2026, 26 décembre 2026 (11.7 et 11.8) · **Type :** corrective
+**Date :** 1er et 2 novembre 2026, 26 décembre 2026 (11.7 à 11.9) · **Type :** corrective
 
 > **Résumé oral (30 secondes).** En parallèle des interventions principales, plusieurs défauts plus discrets ont été corrigés. L'analyse a montré que la compression des fichiers statiques était silencieusement désactivée depuis Django 5.1, que le `.gitignore` contenait une ligne cassée et que des fichiers déposés par les utilisateurs étaient versionnés ; j'ai signalé de mon côté que l'administration affichait les heures en UTC. La préparation des vérifications reproductibles a aussi révélé qu'un échec de connexion n'affichait aucun message. La documentation et le pied de page ont enfin été mis à jour pour la session 2027. Chaque correction est vérifiée, par exemple par des tests qui échouent sur l'ancien code et passent sur le nouveau.
 
@@ -827,7 +828,15 @@ Le script de test vérifiait la configuration avant d'agir (base locale, stockag
 - **Constat :** dans `initial_data.json`, la région de la clinique de Bordeaux était écrite `nouvelle-aquitainee`, valeur absente de `REGION_CHOICES` : en choisissant « Nouvelle-Aquitaine », la liste des villes restait vide. `loaddata` ne contrôle pas les `choices` d'un modèle, l'erreur passait donc sans message.
 - **Solution :** valeur corrigée en `nouvelle-aquitaine`. Les régions des cinq autres cliniques ont été comparées aux choix du modèle : aucun autre écart. La correction s'applique en production au déploiement suivant, car `build.sh` recharge la fixture (même clé primaire, donc mise à jour de la clinique existante).
 - **Tests :** 2 tests automatisés (région de chaque clinique parmi les choix ; chaque ville renvoyée par l'API pour une région du formulaire). **Les 2 échouent sur l'ancienne fixture et passent sur la nouvelle.**
-- **Commit :** `fix: correct region of the Bordeaux clinic in fixture`
+- **Commit :** `459b1e4` `fix: correct region of the Bordeaux clinic in fixture`
+
+### 11.9 — Cookies de session et CSRF réservés au HTTPS en production
+
+- **Constat :** en production, les cookies `sessionid` et `csrftoken` étaient émis sans l'attribut `Secure` (avertissements W012 et W016 de `check --deploy`) : un navigateur aurait pu les envoyer sur une requête HTTP non chiffrée.
+- **Solution :** quand `DEBUG` est désactivé, `SESSION_COOKIE_SECURE` et `CSRF_COOKIE_SECURE` à `True`, et `SECURE_PROXY_SSL_HEADER` pour que Django reconnaisse le HTTPS, qui s'arrête au proxy de Render. En local (`DEBUG=True`), rien ne change.
+- **Conséquence sur les tests Bruno :** une fois le HTTPS reconnu, Django contrôle aussi l'en-tête `Referer` des requêtes d'écriture. Les navigateurs l'envoient ; il a été ajouté aux requêtes Bruno `POST`, `PUT` et `DELETE` de l'API, qui auraient sinon été refusées (403) en production.
+- **Tests :** 3 tests automatisés (réglages selon `DEBUG` ; connexion derrière le proxy avec cookies `Secure` ; connexion locale en HTTP). `python manage.py check --deploy` en `DEBUG=False` ne signale plus W012 ni W016 ; restent W004 (HSTS) et W008 (redirection HTTPS par Django, déjà assurée en amont par l'hébergement).
+- **Commit :** `fix: send session and CSRF cookies over HTTPS only in production`
 
 ### Compétences mobilisées
 
@@ -1103,7 +1112,7 @@ Ces vérifications se relancent en quelques secondes, en local depuis le dossier
 python manage.py test
 ```
 
-Résultat attendu : `Ran 66 tests in …s` puis `OK`. Django crée puis supprime une base `test_healthnorth` : le rôle PostgreSQL utilisé doit avoir le droit de créer une base (sinon, lancer la commande avec un `DATABASE_URL` pointant vers un rôle local qui a ce droit).
+Résultat attendu : `Ran 69 tests in …s` puis `OK`. Django crée puis supprime une base `test_healthnorth` : le rôle PostgreSQL utilisé doit avoir le droit de créer une base (sinon, lancer la commande avec un `DATABASE_URL` pointant vers un rôle local qui a ce droit).
 
 **2. Migration 0005 sans SQL**
 
@@ -1176,7 +1185,7 @@ Résultats attendus : `System check identified no issues (0 silenced).` et `No c
 - **Mise en veille du service gratuit Render.** Le service s'arrête après 15 minutes sans trafic et met environ une minute à redémarrer : le premier chargement est lent. Avant l'oral, ouvrir le site quelques minutes à l'avance ; une offre payante supprimerait cette veille.
 - **Incident du 2 novembre 2026, vers minuit.** Le site était injoignable alors que le tableau de bord Render l'affichait « Live », et aucune requête n'apparaissait dans les logs. **« Restart service » n'a rien changé** ; c'est **« Deploy latest commit »**, c'est-à-dire le redéploiement du même commit, qui a rétabli le site. **La cause n'a pas été identifiée.** Évolution : une surveillance externe (sonde HTTP périodique) pour détecter ce type d'indisponibilité.
 - **Mise en veille de Neon.** Le calcul se met en veille après 5 minutes d'inactivité ; la reprise prend quelques centaines de millisecondes à la première requête.
-- **Intégration continue.** Les 66 tests sont lancés manuellement avant chaque commit. Évolution : exécution automatique à chaque push (GitHub Actions), avec blocage du déploiement en cas d'échec.
+- **Intégration continue.** Les 69 tests sont lancés manuellement avant chaque commit. Évolution : exécution automatique à chaque push (GitHub Actions), avec blocage du déploiement en cas d'échec.
 - **Tests de bout en bout.** Le comportement JavaScript (listes en cascade) n'est pas couvert par la suite automatisée : il a été vérifié par un script ponctuel dans un navigateur (fiche 13). Évolution : tests de bout en bout (Playwright ou Selenium) exécutés avec la suite.
 - **Sauvegardes.** Aucune procédure de sauvegarde ni de restauration de la base n'est formalisée (`pg_dump` planifié, ou fonctionnalités de restauration de Neon).
 
@@ -1221,3 +1230,4 @@ Ces règles métier n'ont pas été implémentées, pour limiter le périmètre 
 | `f2d3b36` | 26/12/2026 | `docs: fix class diagram to match Django models` | 11 |
 | `3d1a659` | 26/12/2026 | `docs: update technical documents for MLD and Neon hosting` | 11 |
 | `15d9501` | 26/12/2026 | `docs: align technical documents with current code` | 11 |
+| `459b1e4` | 26/12/2026 | `fix: correct region of the Bordeaux clinic in fixture` | 11 |
