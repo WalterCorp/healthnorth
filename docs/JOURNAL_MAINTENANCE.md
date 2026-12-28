@@ -261,7 +261,7 @@ Le dépôt étant public, ces identifiants donnaient un **accès complet à l'ad
 - **Un compte existant n'est jamais modifié** et son mot de passe n'est jamais réinitialisé.
 - L'association cliniques–médecins n'est faite que si les 4 médecins existent (sinon avertissement).
 - Les 6 blocs copiés-collés ont été remplacés par une liste de comptes et une méthode commune.
-- `.env.example` et README documentent les variables ; le tableau des comptes de test du README liste désormais les 6 comptes.
+- `.env.example` et README documentent les variables ; le tableau des comptes de test du README a alors été complété pour lister les 6 comptes. Cette liste a été retirée du README le 28/12/2026, pour ne plus y publier d'identifiants.
 - **J'ai changé manuellement, dans l'admin, les mots de passe des 6 comptes en production.** Les variables `SEED_*` ne sont volontairement pas définies sur Render : les comptes existent déjà et ne doivent pas être recréés.
 - **Collection Bruno :** j'ai retenu la méthode recommandée par Bruno. La requête « POST login » lit le mot de passe dans `{{process.env.PATIENT_PASSWORD}}`, défini dans un fichier `.env` local à la racine de la collection, ignoré par Git. Un `.env.example` sans valeur est versionné ; il a fallu ajouter l'exception `!.env.example` au `.gitignore` de la collection, dont la règle `.env*` ignorait aussi le modèle. Le README explique comment renseigner la variable (section « Tests API avec Bruno »).
 

@@ -6,19 +6,6 @@ Application web de réservation de rendez-vous médicaux en ligne.
 
 **URL** : https://healthnorth.onrender.com
 
-### Comptes de test
-
-| Rôle | Username |
-|------|----------|
-| Patient | `patient1` |
-| Administrateur | `admin` |
-| Dr. Martin (Cardio) | `dr.martin` |
-| Dr. Dubois (Radio) | `dr.dubois` |
-| Dr. Bernard (Dermato) | `dr.bernard` |
-| Dr. Leroy (Pédiatre) | `dr.leroy` |
-
-> Les mots de passe des comptes de test sont disponibles sur demande auprès du développeur.
-
 ## 🛠️ Stack technique
 
 - **Backend** : Django 6 / Python 3.12
@@ -36,7 +23,7 @@ Application web de réservation de rendez-vous médicaux en ligne.
 - Modification et annulation de rendez-vous
 - Dépôt de documents médicaux (ordonnances, certificats)
 - Backoffice administrateur Django
-- API JSON + CRUD complet
+- API JSON : listes du formulaire et CRUD des rendez-vous (`DELETE` annule le rendez-vous, statut `cancelled`, sans le supprimer)
 
 ## 🗂️ Structure du projet
 ```
@@ -85,8 +72,8 @@ Renseignez ensuite les valeurs dans `.env` :
 | `SECRET_KEY` | Clé secrète Django (obligatoire) |
 | `DEBUG` | `True` en local uniquement — désactivé par défaut |
 | `DATABASE_URL` | URL de connexion à votre PostgreSQL local, au format `postgresql://UTILISATEUR:MOT_DE_PASSE@localhost:5432/healthnorth` |
-| `SEED_ADMIN_PASSWORD` | Mot de passe du compte de test `admin` |
-| `SEED_PATIENT_PASSWORD` | Mot de passe du compte de test `patient1` |
+| `SEED_ADMIN_PASSWORD` | Mot de passe du compte administrateur de test |
+| `SEED_PATIENT_PASSWORD` | Mot de passe du compte patient de test |
 | `SEED_DOCTOR_PASSWORD` | Mot de passe commun aux 4 comptes médecins |
 | `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | Clé API R2 (facultatif en local, voir ci-dessous) |
 | `R2_BUCKET_NAME` | Nom du bucket R2 |
@@ -115,8 +102,19 @@ python manage.py runserver
 
 L'application est disponible sur http://127.0.0.1:8000.
 
-> En production (Render), ces variables sont définies dans le tableau de bord Render
-> et `DATABASE_URL` pointe vers la base Neon.
+> En production, ces variables sont définies dans le tableau de bord Render, sauf les
+> variables `SEED_*`, volontairement absentes ; `DATABASE_URL` pointe vers la base Neon.
+
+## ✅ Tests
+
+Le projet contient **69 tests automatisés** (`accounts/tests.py` et `appointments/tests.py`) :
+
+```bash
+python manage.py test
+```
+
+> Django crée puis supprime une base de test : le rôle PostgreSQL local utilisé dans
+> `DATABASE_URL` doit avoir le droit de créer une base (`CREATEDB`).
 
 ## 🧪 Tests API avec Bruno
 
@@ -124,7 +122,7 @@ La collection [Bruno](https://www.usebruno.com/) se trouve dans `bruno/Health No
 avec deux environnements : `Local` (http://127.0.0.1:8000) et `Production`.
 
 **Mot de passe de connexion.** La requête « POST login » lit le mot de passe du compte
-`patient1` dans la variable `PATIENT_PASSWORD`, définie dans un fichier `.env` **local et
+patient de test dans la variable `PATIENT_PASSWORD`, définie dans un fichier `.env` **local et
 non versionné**, à la racine de la collection (méthode recommandée par Bruno) :
 
 ```bash
@@ -132,7 +130,7 @@ cd "bruno/Health North API"
 cp .env.example .env
 ```
 
-Renseignez ensuite `PATIENT_PASSWORD` dans ce `.env` : le mot de passe de `patient1` sur la
+Renseignez ensuite `PATIENT_PASSWORD` dans ce `.env` : le mot de passe de ce compte sur la
 base locale (valeur de `SEED_PATIENT_PASSWORD`) pour l'environnement `Local`, ou son mot de
 passe de production pour l'environnement `Production`. Rouvrez ensuite la collection dans
 Bruno pour qu'il relise le fichier.
@@ -155,7 +153,8 @@ redéploiement. Le bucket est **privé** (aucune ACL publique, aucun domaine pub
 situé dans la **juridiction EU** : les données restent dans l'Union européenne.
 Un fichier existant n'est jamais écrasé. Quand un document est supprimé (admin, suppression
 du rendez-vous ou code), son fichier est aussi supprimé du stockage, une fois la suppression
-en base validée.
+en base validée. En revanche, l'**annulation** d'un rendez-vous (site ou API) ne le supprime
+pas : ses documents sont conservés.
 
 **Validation.** Chaque dépôt est contrôlé côté serveur (l'attribut HTML `accept` ne suffit
 pas) : formats **PDF, JPG, JPEG, PNG** uniquement, **5 Mo maximum**, **contenu conforme à
@@ -195,6 +194,9 @@ Tous les livrables sont disponibles dans le dossier [`docs/`](docs/) :
 | `healthnorth_protocole_tests_api.pdf` | Protocole de tests API Bruno |
 | `healthnorth_infrastructure_M4_M5.pdf` | Infrastructure, tickets, authentification |
 | `healthnorth_schema.sql` | Script SQL PostgreSQL |
+| `healthnorth_mcd.svg` | Schéma de la base de données (MLD) |
+| `healthnorth_classes.svg` | Diagramme de classes |
+| `JOURNAL_MAINTENANCE.md` | Journal de maintenance : interventions, tests et commits |
 
 ## 🎓 Contexte
 
