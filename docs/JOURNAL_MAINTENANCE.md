@@ -27,6 +27,7 @@
 - [Fiche 11 — Corrections diverses](#fiche-11--corrections-diverses)
 - [Fiche 12 — Validation des rendez-vous côté serveur](#fiche-12--validation-des-rendez-vous-côté-serveur)
 - [Fiche 13 — Listes en cascade restaurées après une erreur de validation](#fiche-13--listes-en-cascade-restaurées-après-une-erreur-de-validation)
+- [Fiche 14 — Vérification en production : région de Bordeaux et cookies sécurisés](#fiche-14--vérification-en-production--région-de-bordeaux-et-cookies-sécurisés)
 - [Architecture actuelle](#architecture-actuelle)
 - [Vérifications reproductibles](#vérifications-reproductibles)
 - [Limites connues et évolutions possibles](#limites-connues-et-évolutions-possibles)
@@ -69,9 +70,10 @@ Aucune commande n'a été exécutée directement sur la base de production : tou
 | 8 | Suppression du fichier stocké avec le document | 02/11/2026 | Évolutive | `3698aaf` |
 | 9 | Documents dans l'admin (superutilisateur, lien sécurisé) | 02/11/2026 | Évolutive | `4ba5388` |
 | 10 | Incident évité : clés R2 dans un fichier « .env. » non ignoré | 02/11/2026 | Sécurité | `eaafba5` |
-| 11 | Corrections diverses (STORAGES/WhiteNoise, .gitignore, README, pied de page, fuseau horaire, messages d'erreur de connexion, schémas et documents, région d'une clinique, cookies sécurisés) | 01–02/11/2026, 26/12/2026 | Corrective | `2b4e279`, `74a5e63`, `47f57ca`, `3a2ac18`, `8f102e4`, `f2d3b36`, `3d1a659`, `15d9501`, `459b1e4` (+ `abf4006`, `09b1d3c`, `6cc8dad`) |
+| 11 | Corrections diverses (STORAGES/WhiteNoise, .gitignore, README, pied de page, fuseau horaire, messages d'erreur de connexion, schémas et documents, région d'une clinique, cookies sécurisés) | 01–02/11/2026, 26/12/2026 | Corrective | `2b4e279`, `74a5e63`, `47f57ca`, `3a2ac18`, `8f102e4`, `f2d3b36`, `3d1a659`, `15d9501`, `459b1e4`, `c315581` (+ `abf4006`, `09b1d3c`, `6cc8dad`) |
 | 12 | Validation des rendez-vous côté serveur (formulaires web et API, test Bruno) | 02/11/2026 | Corrective | `47ce05a` |
 | 13 | Listes en cascade restaurées après une erreur de validation | 03/11/2026 | Corrective | `9aecb1c` |
+| 14 | Vérification en production : région de Bordeaux et cookies sécurisés | 26/12/2026 | Vérification | `459b1e4`, `c315581` |
 
 ## Tests automatisés
 
@@ -836,7 +838,7 @@ Le script de test vérifiait la configuration avant d'agir (base locale, stockag
 - **Solution :** quand `DEBUG` est désactivé, `SESSION_COOKIE_SECURE` et `CSRF_COOKIE_SECURE` à `True`, et `SECURE_PROXY_SSL_HEADER` pour que Django reconnaisse le HTTPS, qui s'arrête au proxy de Render. En local (`DEBUG=True`), rien ne change.
 - **Conséquence sur les tests Bruno :** une fois le HTTPS reconnu, Django contrôle aussi l'en-tête `Referer` des requêtes d'écriture. Les navigateurs l'envoient ; il a été ajouté aux requêtes Bruno `POST`, `PUT` et `DELETE` de l'API, qui auraient sinon été refusées (403) en production.
 - **Tests :** 3 tests automatisés (réglages selon `DEBUG` ; connexion derrière le proxy avec cookies `Secure` ; connexion locale en HTTP). `python manage.py check --deploy` en `DEBUG=False` ne signale plus W012 ni W016 ; restent W004 (HSTS) et W008 (redirection HTTPS par Django, déjà assurée en amont par l'hébergement).
-- **Commit :** `fix: send session and CSRF cookies over HTTPS only in production`
+- **Commit :** `c315581` `fix: send session and CSRF cookies over HTTPS only in production`
 
 ### Compétences mobilisées
 
@@ -1052,6 +1054,65 @@ De deux façons : des tests automatisés côté serveur, qui vérifient les donn
 
 ---
 
+## Fiche 14 — Vérification en production : région de Bordeaux et cookies sécurisés
+
+**Date :** 26 décembre 2026 · **Type :** vérification
+
+> **Résumé oral (30 secondes).** Après le déploiement de deux corrections, la région de la clinique de Bordeaux et les cookies réservés au HTTPS, j'ai vérifié le résultat directement en production. Je me suis connecté avec un compte de test, j'ai contrôlé que la clinique de Bordeaux apparaît bien sous la région Nouvelle-Aquitaine, puis j'ai vérifié dans les outils de développement du navigateur que les cookies de session et CSRF sont marqués `Secure`. Les trois vérifications sont conformes.
+
+### Constat
+
+Les commits `459b1e4` (fiche 11.8) et `c315581` (fiche 11.9) ont été déployés en production. Des tests automatisés contrôlent que la région de chaque clinique de la fixture, dont celle de Bordeaux, fait partie des choix du formulaire, et que les cookies `sessionid` et `csrftoken` sont marqués `Secure` avec les réglages de production. Aucun test ne vérifie toutefois que Bordeaux est rattachée précisément à la Nouvelle-Aquitaine, et l'effet des deux corrections restait à contrôler sur le site en ligne.
+
+### Analyse
+
+Ces deux corrections dépendent de l'environnement de production :
+- la région corrigée n'est visible qu'une fois la fixture rechargée par `build.sh` dans la base de production ;
+- les cookies ne sont marqués `Secure` que lorsque `DEBUG` est désactivé, et la connexion passe par le proxy de Render : il fallait donc aussi m'assurer qu'elle fonctionnait toujours.
+
+### Solution
+
+Aucune modification du code : cette fiche concerne uniquement la vérification des deux corrections déployées.
+
+### Tests réalisés
+
+**Tests manuels en production** (healthnorth.onrender.com, compte de test) :
+
+| Test | Résultat |
+|---|---|
+| Connexion avec un compte de test | La connexion fonctionne |
+| Région de la clinique de Bordeaux | La clinique apparaît bien sous la région **Nouvelle-Aquitaine** |
+| Cookies `sessionid` et `csrftoken` dans les outils de développement du navigateur | Les deux cookies sont marqués **`Secure`** |
+
+Le cookie `csrftoken` n'est pas `HttpOnly` : c'est le comportement normal de Django, car le JavaScript doit pouvoir lire le jeton CSRF.
+
+**Résultat :** les trois vérifications sont conformes.
+
+### Commits concernés
+
+| Commit | Message |
+|---|---|
+| `459b1e4` | `fix: correct region of the Bordeaux clinic in fixture` |
+| `c315581` | `fix: send session and CSRF cookies over HTTPS only in production` |
+
+### Compétences mobilisées
+
+- **B2.2** Assurer la maintenance corrective d'une solution applicative : vérification des corrections après leur déploiement.
+- *Secondaires :* **B3.5** Assurer la cybersécurité d'une solution applicative (contrôle des attributs des cookies) ; **B1.5** Mettre à disposition un service (tests après déploiement).
+
+### Questions probables du jury
+
+**Pourquoi vérifier en production alors que les tests automatisés passent ?**
+Les tests automatisés s'exécutent sur une base de test, sans le proxy de Render. Seule une vérification sur le site en ligne montre que la fixture a bien été rechargée et que les cookies reçus par le navigateur portent le bon attribut.
+
+**À quoi sert l'attribut `Secure` ?**
+Il interdit au navigateur d'envoyer le cookie sur une requête HTTP non chiffrée. Sans lui, un cookie de session pourrait être intercepté sur le réseau et réutilisé pour usurper la session d'un utilisateur.
+
+**Pourquoi `csrftoken` n'est-il pas `HttpOnly` ?**
+C'est le réglage par défaut de Django : le JavaScript doit pouvoir lire le jeton pour l'ajouter à l'en-tête `X-CSRFToken` de ses requêtes. Ce jeton ne permet pas à lui seul de se connecter ; c'est le cookie `sessionid` qui identifie la session.
+
+---
+
 ## Architecture actuelle
 
 | Composant | Rôle | Remarques |
@@ -1231,3 +1292,4 @@ Ces règles métier n'ont pas été implémentées, pour limiter le périmètre 
 | `3d1a659` | 26/12/2026 | `docs: update technical documents for MLD and Neon hosting` | 11 |
 | `15d9501` | 26/12/2026 | `docs: align technical documents with current code` | 11 |
 | `459b1e4` | 26/12/2026 | `fix: correct region of the Bordeaux clinic in fixture` | 11 |
+| `c315581` | 26/12/2026 | `fix: send session and CSRF cookies over HTTPS only in production` | 11 |
